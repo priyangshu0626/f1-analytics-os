@@ -1,10 +1,10 @@
 "use client";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { streamGemini } from "@/lib/gemini";
 import { copilotSuggestions } from "@/lib/data";
 import { cn } from "@/lib/utils";
-import { Send, Sparkles, Bot, User, Loader2, Trash2, Copy, Download } from "lucide-react";
+import { Send, Sparkles, Bot, User, Loader2, Trash2 } from "lucide-react";
 
 interface Message {
   role: "user" | "assistant";
@@ -50,7 +50,12 @@ export default function CopilotModule() {
     } catch (err) {
       setMessages(prev => {
         const updated = [...prev];
-        updated[updated.length - 1] = { ...assistantMsg, content: "I apologize, but I encountered an error processing your request. Please try again." };
+        const partial = updated.at(-1)?.content;
+        const message = err instanceof Error ? err.message : "Copilot is currently unavailable.";
+        updated[updated.length - 1] = {
+          ...assistantMsg,
+          content: partial ? `${partial}\n\nThe response was interrupted.` : message,
+        };
         return updated;
       });
     } finally {
@@ -108,13 +113,14 @@ export default function CopilotModule() {
             <h2 className="text-sm font-semibold text-white">AI Strategy Copilot</h2>
             <div className="flex items-center gap-2">
               <div className="pulse-dot bg-emerald-400" style={{ width: 6, height: 6 }} />
-              <span className="text-[10px] text-zinc-500">Powered by Gemini 2.5 Pro</span>
+              <span className="text-[10px] text-zinc-500">Powered by Gemini</span>
             </div>
           </div>
         </div>
         {messages.length > 0 && (
           <button
             onClick={() => setMessages([])}
+            disabled={isStreaming}
             className="flex items-center gap-1.5 text-xs text-zinc-500 hover:text-zinc-300 transition-colors px-3 py-1.5 rounded-lg hover:bg-white/[0.04]"
           >
             <Trash2 className="w-3.5 h-3.5" /> Clear
@@ -196,6 +202,7 @@ export default function CopilotModule() {
             ref={inputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
+            maxLength={4000}
             onKeyDown={handleKeyDown}
             placeholder="Ask about sponsorship ROI, fan growth, or commercial strategy..."
             rows={1}

@@ -6,7 +6,7 @@
 // Rate limit: 4 req/s, 500 req/hr (be courteous).
 
 const BASE_URL = "https://api.jolpi.ca/ergast/f1";
-const SEASON = "2026";
+const SEASON = process.env.F1_SEASON || "current";
 
 // ---- Types ----
 
@@ -62,7 +62,8 @@ export interface RaceResult {
 
 async function fetchJSON(url: string): Promise<unknown> {
   const res = await fetch(url, {
-    next: { revalidate: 86400 }, // 24h ISR cache
+    signal: AbortSignal.timeout(8000),
+    next: { revalidate: 3600 },
     headers: { "Accept": "application/json" },
   });
   if (!res.ok) throw new Error(`Jolpica API ${res.status}: ${url}`);
@@ -121,11 +122,28 @@ export async function fetchRaceSchedule(): Promise<RaceScheduleItem[]> {
 }
 
 export async function fetchRaceResults(): Promise<RaceResult[]> {
+  const limit = 100;
+  const races = new Map<number, RaceResult>();
+
+  for (let offset = 0; ; offset += limit) {
+    const page = await fetchRaceResultsPage(limit, offset);
+    for (const race of page.races) {
+      const existing = races.get(race.round);
+      if (existing) existing.results.push(...race.results);
+      else races.set(race.round, race);
+    }
+    if (offset + limit >= page.total) break;
+  }
+
+  return [...races.values()].sort((a, b) => a.round - b.round);
+}
+
+async function fetchRaceResultsPage(limit: number, offset: number) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const json: any = await fetchJSON(`${BASE_URL}/${SEASON}/results.json?limit=200`);
+  const json: any = await fetchJSON(`${BASE_URL}/${SEASON}/results.json?limit=${limit}&offset=${offset}`);
   const races = json?.MRData?.RaceTable?.Races || [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return races.map((r: any) => ({
+  const results: RaceResult[] = races.map((r: any) => ({
     round: parseInt(r.round),
     raceName: r.raceName,
     date: r.date,
@@ -142,6 +160,7 @@ export async function fetchRaceResults(): Promise<RaceResult[]> {
       time: res.Time?.time,
     })),
   }));
+  return { races: results, total: Number(json?.MRData?.total) || 0 };
 }
 
 export async function fetchNextRace(): Promise<RaceScheduleItem | null> {

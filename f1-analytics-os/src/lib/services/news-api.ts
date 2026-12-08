@@ -45,7 +45,7 @@ async function fetchFromGNews(max: number): Promise<NewsArticle[]> {
   try {
     const query = encodeURIComponent('"Formula 1" OR "F1"');
     const url = `https://gnews.io/api/v4/search?q=${query}&lang=en&max=${max}&sortby=publishedAt&apikey=${GNEWS_API_KEY}`;
-    const res = await fetch(url, { next: { revalidate: 86400 } });
+    const res = await fetch(url, { signal: AbortSignal.timeout(6000), next: { revalidate: 86400 } });
 
     if (!res.ok) {
       console.error(`GNews API error: ${res.status}`);
@@ -62,8 +62,8 @@ async function fetchFromGNews(max: number): Promise<NewsArticle[]> {
       publishedAt: a.publishedAt || new Date().toISOString(),
       image: a.image,
     }));
-  } catch (err) {
-    console.error("GNews fetch error:", err);
+  } catch {
+    console.error("GNews fetch error");
     return [];
   }
 }
@@ -73,7 +73,7 @@ async function fetchFromNewsData(max: number): Promise<NewsArticle[]> {
 
   try {
     const url = `https://newsdata.io/api/1/news?apikey=${NEWSDATA_API_KEY}&category=sports&q=f1&language=en&size=${Math.min(max, 10)}`;
-    const res = await fetch(url, { next: { revalidate: 86400 } });
+    const res = await fetch(url, { signal: AbortSignal.timeout(6000), next: { revalidate: 86400 } });
 
     if (!res.ok) {
       console.error(`NewsData.io API error: ${res.status}`);
@@ -92,8 +92,8 @@ async function fetchFromNewsData(max: number): Promise<NewsArticle[]> {
       publishedAt: a.pubDate || new Date().toISOString(),
       image: a.image_url,
     }));
-  } catch (err) {
-    console.error("NewsData.io fetch error:", err);
+  } catch {
+    console.error("NewsData.io fetch error");
     return [];
   }
 }

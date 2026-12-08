@@ -79,7 +79,7 @@ export async function fetchRaceWeather(circuitName: string, raceDate: string): P
       url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,windspeed_10m,weathercode&timezone=auto`;
     }
 
-    const res = await fetch(url, { next: { revalidate: 86400 } });
+    const res = await fetch(url, { signal: AbortSignal.timeout(6000), next: { revalidate: 86400 } });
     if (!res.ok) return null;
     const data = await res.json();
 

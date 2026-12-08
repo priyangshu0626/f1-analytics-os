@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { useLiveData } from "@/lib/api";
 import { useAppStore } from "@/lib/store";
 import { formatNumber, cn } from "@/lib/utils";
-import { Users, Video, Globe, Brain, ArrowUpRight, Newspaper, Heart } from "lucide-react";
+import { Video, Globe, Brain, Newspaper, Heart } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
   PieChart, Pie, Cell

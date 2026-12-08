@@ -16,62 +16,43 @@ interface CacheEntry<T> {
 const store = new Map<string, CacheEntry<unknown>>();
 const DEFAULT_TTL = 24 * 60 * 60 * 1000; // 24 hours
 
-/**
- * Get cached data or fetch fresh data if expired/missing.
- * Layer 1: In-memory → Layer 2: Supabase → Layer 3: Live fetch.
- */
+const inFlight = new Map<string, Promise<unknown>>();
+
 export async function getOrFetch<T>(
   key: string,
   fetchFn: () => Promise<T>,
-  ttlMs: number = DEFAULT_TTL
+  ttlMs: number = DEFAULT_TTL,
 ): Promise<T> {
   const entry = store.get(key) as CacheEntry<T> | undefined;
-  const now = Date.now();
+  if (entry && Date.now() - entry.timestamp < entry.ttl) return entry.data;
 
-  // Layer 1: Memory cache hit and still fresh
-  if (entry && now - entry.timestamp < entry.ttl) {
-    return entry.data;
-  }
+  const pending = inFlight.get(key) as Promise<T> | undefined;
+  if (pending) return pending;
 
-  // Layer 1b: Memory cache stale — return stale, refresh in background
-  if (entry) {
-    fetchFn()
-      .then((data) => {
-        store.set(key, { data, timestamp: Date.now(), ttl: ttlMs });
-        if (isSupabaseConfigured()) supabaseSet(key, data).catch(() => {});
-      })
-      .catch(() => {});
-    return entry.data;
-  }
-
-  // Layer 2: Try Supabase persistent cache
-  if (isSupabaseConfigured()) {
-    try {
-      const persisted = await supabaseGet<T>(key);
-      if (persisted !== null) {
-        store.set(key, { data: persisted, timestamp: now, ttl: ttlMs });
-        // Background refresh from live source
-        fetchFn()
-          .then((data) => {
-            store.set(key, { data, timestamp: Date.now(), ttl: ttlMs });
-            supabaseSet(key, data).catch(() => {});
-          })
-          .catch(() => {});
-        return persisted;
-      }
-    } catch {
-      // Supabase unavailable, continue to live fetch
+  const load = async () => {
+    const persisted = isSupabaseConfigured() ? await supabaseGet<T>(key) : null;
+    if (persisted && Date.now() - persisted.timestamp < ttlMs) {
+      store.set(key, { ...persisted, ttl: ttlMs });
+      return persisted.data;
     }
-  }
 
-  // Layer 3: Cache miss — live fetch
+    try {
+      const data = await fetchFn();
+      await setCache(key, data, ttlMs);
+      return data;
+    } catch (error) {
+      if (entry) return entry.data;
+      if (persisted) return persisted.data;
+      throw error;
+    }
+  };
+
+  const request = load();
+  inFlight.set(key, request);
   try {
-    const data = await fetchFn();
-    store.set(key, { data, timestamp: now, ttl: ttlMs });
-    if (isSupabaseConfigured()) supabaseSet(key, data).catch(() => {});
-    return data;
-  } catch (error) {
-    throw error;
+    return await request;
+  } finally {
+    inFlight.delete(key);
   }
 }
 

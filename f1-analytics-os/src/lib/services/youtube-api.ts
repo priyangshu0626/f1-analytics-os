@@ -45,7 +45,7 @@ export async function fetchF1ChannelStats(): Promise<YouTubeChannelStats[]> {
   const url = `${YT_BASE}/channels?part=statistics&id=${ids}&key=${YOUTUBE_API_KEY}`;
 
   try {
-    const res = await fetch(url, { next: { revalidate: 86400 } });
+    const res = await fetch(url, { signal: AbortSignal.timeout(6000), next: { revalidate: 86400 } });
     if (!res.ok) {
       console.error(`YouTube API error: ${res.status}`);
       return [];
@@ -62,8 +62,8 @@ export async function fetchF1ChannelStats(): Promise<YouTubeChannelStats[]> {
         videoCount: parseInt(item.statistics?.videoCount || "0"),
       };
     });
-  } catch (err) {
-    console.error("YouTube channel stats error:", err);
+  } catch {
+    console.error("YouTube channel stats error");
     return [];
   }
 }
@@ -74,7 +74,7 @@ export async function fetchF1TrendingVideos(maxResults: number = 5): Promise<You
   try {
     // Search for recent F1 videos
     const searchUrl = `${YT_BASE}/search?part=snippet&q=Formula+1+2026&type=video&order=viewCount&maxResults=${maxResults}&publishedAfter=${getOneWeekAgo()}&key=${YOUTUBE_API_KEY}`;
-    const searchRes = await fetch(searchUrl, { next: { revalidate: 86400 } });
+    const searchRes = await fetch(searchUrl, { signal: AbortSignal.timeout(6000), next: { revalidate: 86400 } });
     if (!searchRes.ok) return [];
     const searchData = await searchRes.json();
 
@@ -84,7 +84,7 @@ export async function fetchF1TrendingVideos(maxResults: number = 5): Promise<You
 
     // Get stats for those videos
     const statsUrl = `${YT_BASE}/videos?part=statistics,snippet&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
-    const statsRes = await fetch(statsUrl, { next: { revalidate: 86400 } });
+    const statsRes = await fetch(statsUrl, { signal: AbortSignal.timeout(6000), next: { revalidate: 86400 } });
     if (!statsRes.ok) return [];
     const statsData = await statsRes.json();
 
@@ -96,8 +96,8 @@ export async function fetchF1TrendingVideos(maxResults: number = 5): Promise<You
       publishedAt: v.snippet?.publishedAt || "",
       channelTitle: v.snippet?.channelTitle || "",
     }));
-  } catch (err) {
-    console.error("YouTube trending error:", err);
+  } catch {
+    console.error("YouTube trending error");
     return [];
   }
 }

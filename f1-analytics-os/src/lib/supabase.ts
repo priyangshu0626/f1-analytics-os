@@ -11,33 +11,36 @@
 //   updated_at TIMESTAMPTZ DEFAULT NOW()
 // );
 // ALTER TABLE f1_cache ENABLE ROW LEVEL SECURITY;
-// CREATE POLICY "Allow anon access" ON f1_cache FOR ALL USING (true);
+// DROP POLICY IF EXISTS "Allow anon access" ON f1_cache;
 
-const SUPABASE_URL = process.env.SUPABASE_URL || "";
-const SUPABASE_KEY = process.env.SUPABASE_ANON_KEY || "";
+const projectUrl = process.env.SUPABASE_URL?.trim().replace(/\/+$/, "");
+const restUrl = projectUrl?.endsWith("/rest/v1") ? projectUrl : `${projectUrl}/rest/v1`;
+const secretKey = process.env.SUPABASE_SECRET_KEY?.trim();
+const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+const apiKey = secretKey || serviceRoleKey;
 
 const headers = () => ({
-  "apikey": SUPABASE_KEY,
-  "Authorization": `Bearer ${SUPABASE_KEY}`,
+  "apikey": apiKey || "",
+  ...(!secretKey && serviceRoleKey ? { Authorization: `Bearer ${serviceRoleKey}` } : {}),
   "Content-Type": "application/json",
   "Prefer": "resolution=merge-duplicates",
 });
 
 function isConfigured(): boolean {
-  return !!(SUPABASE_URL && SUPABASE_KEY);
+  return Boolean(projectUrl && apiKey);
 }
 
-export async function supabaseGet<T>(key: string): Promise<T | null> {
+export async function supabaseGet<T>(key: string): Promise<{ data: T; timestamp: number } | null> {
   if (!isConfigured()) return null;
   try {
     const res = await fetch(
-      `${SUPABASE_URL}/f1_cache?key=eq.${encodeURIComponent(key)}&select=value,updated_at`,
-      { headers: headers(), next: { revalidate: 0 } }
+      `${restUrl}/f1_cache?key=eq.${encodeURIComponent(key)}&select=value,updated_at`,
+      { headers: headers(), cache: "no-store", signal: AbortSignal.timeout(2500) }
     );
     if (!res.ok) return null;
     const rows = await res.json();
     if (!rows || rows.length === 0) return null;
-    return rows[0].value as T;
+    return { data: rows[0].value as T, timestamp: Date.parse(rows[0].updated_at) };
   } catch {
     return null;
   }
@@ -46,8 +49,9 @@ export async function supabaseGet<T>(key: string): Promise<T | null> {
 export async function supabaseSet<T>(key: string, value: T): Promise<boolean> {
   if (!isConfigured()) return false;
   try {
-    const res = await fetch(`${SUPABASE_URL}/f1_cache`, {
+    const res = await fetch(`${restUrl}/f1_cache`, {
       method: "POST",
+      signal: AbortSignal.timeout(2500),
       headers: headers(),
       body: JSON.stringify({
         key,
@@ -65,8 +69,8 @@ export async function supabaseGetAll(): Promise<Record<string, unknown>> {
   if (!isConfigured()) return {};
   try {
     const res = await fetch(
-      `${SUPABASE_URL}/f1_cache?select=key,value`,
-      { headers: headers(), next: { revalidate: 0 } }
+      `${restUrl}/f1_cache?select=key,value`,
+      { headers: headers(), cache: "no-store", signal: AbortSignal.timeout(2500) }
     );
     if (!res.ok) return {};
     const rows = await res.json();

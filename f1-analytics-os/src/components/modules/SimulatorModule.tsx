@@ -1,10 +1,10 @@
 "use client";
 import { motion, AnimatePresence } from "framer-motion";
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useAppStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { Zap, Play, BarChart3, TrendingUp, Users, ShoppingBag, Target, Sparkles, RefreshCw } from "lucide-react";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, AreaChart, Area, Cell } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, CartesianGrid, Cell } from "recharts";
 import CountUp from "react-countup";
 
 const anim = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.05 } } };
@@ -64,10 +64,12 @@ export default function SimulatorModule() {
   const [team, setTeam] = useState(selectedTeam === "All Teams" ? "Ferrari" : selectedTeam);
 
   useEffect(() => {
-    if (selectedTeam !== "All Teams") {
-      setTeam(selectedTeam);
-    }
-  }, [selectedTeam]);
+    return useAppStore.subscribe((state, previous) => {
+      if (state.selectedTeam !== previous.selectedTeam && state.selectedTeam !== "All Teams") {
+        setTeam(state.selectedTeam);
+      }
+    });
+  }, []);
   const [race, setRace] = useState("Monaco GP");
   const [position, setPosition] = useState("P1 Win");
   const [incident, setIncident] = useState("None");
@@ -75,21 +77,28 @@ export default function SimulatorModule() {
   const [results, setResults] = useState<ReturnType<typeof runMonteCarlo> | null>(null);
   const [progress, setProgress] = useState(0);
 
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => () => {
+    if (timer.current !== null) clearInterval(timer.current);
+  }, []);
+
   const runSimulation = useCallback(() => {
+    if (timer.current !== null) return;
     setRunning(true);
     setResults(null);
     setProgress(0);
 
-    const interval = setInterval(() => {
-      setProgress(p => {
-        if (p >= 100) {
-          clearInterval(interval);
-          setRunning(false);
-          setResults(runMonteCarlo(team, race, position, incident));
-          return 100;
-        }
-        return p + 2 + Math.random() * 3;
-      });
+    let completed = 0;
+    timer.current = setInterval(() => {
+      completed = Math.min(100, completed + 2 + Math.random() * 3);
+      setProgress(completed);
+      if (completed === 100) {
+        if (timer.current !== null) clearInterval(timer.current);
+        timer.current = null;
+        setResults(runMonteCarlo(team, race, position, incident));
+        setRunning(false);
+      }
     }, 30);
   }, [team, race, position, incident]);
 

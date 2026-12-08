@@ -30,10 +30,9 @@ const F1_COUNTRIES = [
 
 export async function fetchF1CountryData(): Promise<CountryData[]> {
   try {
-    const codes = F1_COUNTRIES.map(encodeURIComponent).join(",");
     // Fetch by country name — batch request
     const url = `${BASE_URL}/all?fields=name,cca2,flags,flag,population,region,subregion,capital,currencies,languages`;
-    const res = await fetch(url, { next: { revalidate: 604800 } }); // Cache 7 days
+    const res = await fetch(url, { signal: AbortSignal.timeout(6000), next: { revalidate: 604800 } }); // Cache 7 days
 
     if (!res.ok) {
       console.error(`REST Countries API error: ${res.status}`);
@@ -73,7 +72,7 @@ export async function fetchCountryByName(name: string): Promise<CountryData | nu
   try {
     const res = await fetch(
       `${BASE_URL}/name/${encodeURIComponent(name)}?fields=name,cca2,flags,flag,population,region,subregion,capital,currencies,languages`,
-      { next: { revalidate: 604800 } }
+      { signal: AbortSignal.timeout(6000), next: { revalidate: 604800 } }
     );
     if (!res.ok) return null;
     const data = await res.json();

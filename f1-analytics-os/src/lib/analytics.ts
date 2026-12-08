@@ -97,7 +97,6 @@ export function computeConstructorProfiles(
   }
 
   // Normalize functions
-  const maxPoints = Math.max(...constructors.map((c) => c.points), 1);
   const maxYtSubs = Math.max(...ytChannels.map((c) => c.subscriberCount), 1);
   const maxMentions = Math.max(...Object.values(newsMentionCounts), 1);
 
@@ -180,7 +179,6 @@ export function computeDriverHypeProfiles(
       return text.includes(fullName) || text.includes(shortName) || text.includes(d.driverCode.toLowerCase());
     }).length;
 
-    const maxMentions = Math.max(newsMentions, 1);
 
     // FORMULA: standings_score = (points / max_points) * 100
     const standingsScore = Math.round((d.points / maxPoints) * 100);

@@ -4,8 +4,8 @@ import { useLiveData } from "@/lib/api";
 import { useAppStore } from "@/lib/store";
 import { formatNumber, cn } from "@/lib/utils";
 import {
-  BarChart3, TrendingUp, Video, Newspaper,
-  Brain, ArrowUpRight, Download
+  BarChart3, Video, Newspaper,
+  Brain
 } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,

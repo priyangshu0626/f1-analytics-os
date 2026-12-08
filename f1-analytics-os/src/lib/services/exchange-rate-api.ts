@@ -21,7 +21,7 @@ export async function fetchExchangeRates(): Promise<ExchangeRates> {
   try {
     const res = await fetch(
       `https://v6.exchangerate-api.com/v6/${API_KEY}/latest/USD`,
-      { next: { revalidate: 86400 } }
+      { signal: AbortSignal.timeout(6000), next: { revalidate: 86400 } }
     );
     if (!res.ok) {
       console.error(`Exchange rate API error: ${res.status}`);
@@ -42,8 +42,8 @@ export async function fetchExchangeRates(): Promise<ExchangeRates> {
       rates,
       lastUpdated: data.time_last_update_utc || new Date().toISOString(),
     };
-  } catch (err) {
-    console.error("Exchange rate fetch error:", err);
+  } catch {
+    console.error("Exchange rate fetch error");
     return getFallbackRates();
   }
 }

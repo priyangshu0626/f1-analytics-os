@@ -1,7 +1,6 @@
 "use client";
 import { useAppStore } from "@/lib/store";
 import { TEAMS } from "@/lib/data";
-import { motion } from "framer-motion";
 import { Search, Bell, Command, ChevronRight, Filter } from "lucide-react";
 
 const moduleLabels: Record<string, string> = {
