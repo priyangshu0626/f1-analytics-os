@@ -19,7 +19,7 @@ import type { NewsArticle } from "./news-api";
 import type { AIInsight } from "../data";
 
 import { z } from "zod";
-import { requestGemini } from "../gemini-server";
+import { getGeminiKey, requestGemini } from "../gemini-server";
 
 // ============================================
 // MANDATORY AI SAFETY PROMPT PREFIX
@@ -40,7 +40,7 @@ const AI_SAFETY_PREFIX = `CRITICAL INSTRUCTION: Never fabricate or estimate stat
 // ---- Gemini Helper ----
 
 async function askGemini(prompt: string): Promise<string> {
-  const key = process.env.GEMINI_API_KEY?.trim();
+  const key = getGeminiKey();
   if (!key) return "";
   try {
     const res = await requestGemini(AI_SAFETY_PREFIX + prompt, key, AbortSignal.timeout(15_000));
