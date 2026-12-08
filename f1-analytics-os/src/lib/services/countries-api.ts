@@ -1,10 +1,29 @@
 // ============================================
 // F1 ANALYTICS OS — REST COUNTRIES API
 // ============================================
-// Free, no API key. Enriches fan geography with
+// Enriches fan geography with
 // real country data: flags, population, region.
 
-const BASE_URL = "https://restcountries.com/v3.1";
+import { z } from "zod";
+
+const BASE_URL = "https://api.restcountries.com/countries/v5";
+const FIELDS = "names.common,codes.alpha_2,flag.emoji,flag.svg,population,region,subregion,capitals,currencies,languages";
+const countryResponse = z.object({
+  data: z.object({
+    objects: z.array(z.object({
+      names: z.object({ common: z.string() }),
+      codes: z.object({ alpha_2: z.string() }),
+      flag: z.object({ emoji: z.string().optional(), svg: z.string().optional() }).optional(),
+      population: z.number().nullish(),
+      region: z.string().nullish(),
+      subregion: z.string().nullish(),
+      capitals: z.array(z.string()).nullish(),
+      currencies: z.record(z.string(), z.unknown()).nullish(),
+      languages: z.array(z.object({ name: z.string().optional() })).nullish(),
+    })),
+    meta: z.object({ more: z.boolean() }),
+  }),
+});
 
 export interface CountryData {
   name: string;
@@ -17,6 +36,7 @@ export interface CountryData {
   capital: string;
   currencies: string[];
   languages: string[];
+  source?: "rest-countries" | "reference";
 }
 
 // Countries with significant F1 fan bases
@@ -28,72 +48,65 @@ const F1_COUNTRIES = [
   "Hungary", "Monaco", "Qatar", "Bahrain", "Argentina",
 ];
 
+async function fetchCountries(key: string, offset = 0, name?: string) {
+  const query = new URLSearchParams({ response_fields: FIELDS, limit: "100", offset: String(offset) });
+  const path = name ? "/names.common" : "";
+  if (name) query.set("q", name);
+
+  const response = await fetch(`${BASE_URL}${path}?${query}`, {
+    headers: { Authorization: `Bearer ${key}` },
+    signal: AbortSignal.timeout(6000),
+    next: { revalidate: 604800 },
+  });
+  if (!response.ok) throw new Error(`REST Countries returned HTTP ${response.status}`);
+
+  const { data } = countryResponse.parse(await response.json());
+  const countries: CountryData[] = data.objects.map((country) => ({
+    name: country.names.common,
+    code: country.codes.alpha_2,
+    flag: country.flag?.svg ?? "",
+    flagEmoji: country.flag?.emoji ?? "",
+    population: country.population ?? 0,
+    region: country.region ?? "",
+    subregion: country.subregion ?? "",
+    capital: country.capitals?.[0] ?? "",
+    currencies: Object.keys(country.currencies ?? {}),
+    languages: country.languages?.flatMap((language) => language.name ? [language.name] : []) ?? [],
+    source: "rest-countries",
+  }));
+  return { countries, more: data.meta.more };
+}
+
 export async function fetchF1CountryData(): Promise<CountryData[]> {
+  const key = process.env.REST_COUNTRIES_API_KEY?.trim();
+  if (!key) return getFallbackCountries();
+
   try {
-    // Fetch by country name — batch request
-    const url = `${BASE_URL}/all?fields=name,cca2,flags,flag,population,region,subregion,capital,currencies,languages`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(6000), next: { revalidate: 604800 } }); // Cache 7 days
-
-    if (!res.ok) {
-      console.error(`REST Countries API error: ${res.status}`);
-      return getFallbackCountries();
+    const markets = new Set(F1_COUNTRIES.map((name) => name.toLowerCase()));
+    const countries: CountryData[] = [];
+    for (let offset = 0; offset < 300; offset += 100) {
+      const page = await fetchCountries(key, offset);
+      countries.push(...page.countries.filter((country) => markets.has(country.name.toLowerCase())));
+      if (!page.more) break;
     }
-
-    const data = await res.json();
-
-    // Filter to F1-relevant countries
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const allCountries: CountryData[] = (data || []).map((c: any) => ({
-      name: c.name?.common || "",
-      code: c.cca2 || "",
-      flag: c.flags?.svg || c.flags?.png || "",
-      flagEmoji: c.flag || "",
-      population: c.population || 0,
-      region: c.region || "",
-      subregion: c.subregion || "",
-      capital: Array.isArray(c.capital) ? c.capital[0] || "" : "",
-      currencies: Object.keys(c.currencies || {}),
-      languages: Object.values(c.languages || {}) as string[],
-    }));
-
-    return allCountries.filter((c) =>
-      F1_COUNTRIES.some((fc) => c.name.toLowerCase() === fc.toLowerCase())
-    );
-  } catch (err) {
-    console.error("REST Countries error:", err);
+    return countries.length ? countries : getFallbackCountries();
+  } catch {
+    console.warn("REST Countries unavailable. Serving reference data.");
     return getFallbackCountries();
   }
 }
 
-/**
- * Get a single country by name.
- */
 export async function fetchCountryByName(name: string): Promise<CountryData | null> {
-  try {
-    const res = await fetch(
-      `${BASE_URL}/name/${encodeURIComponent(name)}?fields=name,cca2,flags,flag,population,region,subregion,capital,currencies,languages`,
-      { signal: AbortSignal.timeout(6000), next: { revalidate: 604800 } }
-    );
-    if (!res.ok) return null;
-    const data = await res.json();
-    if (!data || data.length === 0) return null;
-
-    const c = data[0];
-    return {
-      name: c.name?.common || name,
-      code: c.cca2 || "",
-      flag: c.flags?.svg || c.flags?.png || "",
-      flagEmoji: c.flag || "",
-      population: c.population || 0,
-      region: c.region || "",
-      subregion: c.subregion || "",
-      capital: Array.isArray(c.capital) ? c.capital[0] || "" : "",
-      currencies: Object.keys(c.currencies || {}),
-      languages: Object.values(c.languages || {}) as string[],
-    };
-  } catch {
-    return null;
+  const key = process.env.REST_COUNTRIES_API_KEY?.trim();
+  if (key) {
+    try {
+      const { countries } = await fetchCountries(key, 0, name);
+      if (countries.length) return countries[0];
+    } catch {
+      console.warn("REST Countries lookup unavailable.");
+    }
   }
+  return getFallbackCountries().find((country) => country.name.toLowerCase() === name.toLowerCase()) ?? null;
 }
 
 /**
@@ -120,7 +133,7 @@ export function enrichFanGeography(
 }
 
 function getFallbackCountries(): CountryData[] {
-  return [
+  const countries: CountryData[] = [
     { name: "United Kingdom", code: "GB", flag: "", flagEmoji: "🇬🇧", population: 67_886_011, region: "Europe", subregion: "Northern Europe", capital: "London", currencies: ["GBP"], languages: ["English"] },
     { name: "Italy", code: "IT", flag: "", flagEmoji: "🇮🇹", population: 60_461_826, region: "Europe", subregion: "Southern Europe", capital: "Rome", currencies: ["EUR"], languages: ["Italian"] },
     { name: "United States", code: "US", flag: "", flagEmoji: "🇺🇸", population: 331_002_651, region: "Americas", subregion: "North America", capital: "Washington, D.C.", currencies: ["USD"], languages: ["English"] },
@@ -132,4 +145,5 @@ function getFallbackCountries(): CountryData[] {
     { name: "Mexico", code: "MX", flag: "", flagEmoji: "🇲🇽", population: 128_932_753, region: "Americas", subregion: "North America", capital: "Mexico City", currencies: ["MXN"], languages: ["Spanish"] },
     { name: "Germany", code: "DE", flag: "", flagEmoji: "🇩🇪", population: 83_783_942, region: "Europe", subregion: "Western Europe", capital: "Berlin", currencies: ["EUR"], languages: ["German"] },
   ];
+  return countries.map((country) => ({ ...country, source: "reference" }));
 }

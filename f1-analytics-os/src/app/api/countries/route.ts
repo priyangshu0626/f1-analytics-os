@@ -7,7 +7,7 @@ export async function GET() {
     const countries = await getOrFetch("countries", fetchF1CountryData, 7 * 24 * 60 * 60 * 1000);
     return NextResponse.json({
       data: countries,
-      live: true,
+      live: countries.some((country) => country.source === "rest-countries"),
       timestamp: new Date().toISOString(),
     });
   } catch {

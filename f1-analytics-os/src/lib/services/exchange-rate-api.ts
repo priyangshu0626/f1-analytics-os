@@ -10,6 +10,7 @@ export interface ExchangeRates {
   base: string;
   rates: Record<string, number>;
   lastUpdated: string;
+  live?: boolean;
 }
 
 // Key currencies for F1 markets
@@ -39,6 +40,7 @@ export async function fetchExchangeRates(): Promise<ExchangeRates> {
 
     return {
       base: "USD",
+      live: true,
       rates,
       lastUpdated: data.time_last_update_utc || new Date().toISOString(),
     };
@@ -77,6 +79,7 @@ function getFallbackRates(): ExchangeRates {
       BRL: 4.97, AED: 3.67, INR: 83.12, SGD: 1.34, CHF: 0.88,
       CAD: 1.36, MXN: 17.15, SAR: 3.75,
     },
-    lastUpdated: new Date().toISOString(),
+    lastUpdated: "",
+    live: false,
   };
 }

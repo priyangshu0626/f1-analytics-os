@@ -10,7 +10,7 @@ export async function GET() {
     ]);
     return NextResponse.json({
       data: { channels, trending },
-      live: true,
+      live: channels.length > 0 || trending.length > 0,
       timestamp: new Date().toISOString(),
     });
   } catch {

@@ -8,7 +8,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). To check and run a production build, use `npm run lint`, `npm run build`, then `npm start`. Jolpica standings and results, Open-Meteo weather, and REST Countries require network access and no credentials. The dashboard also contains demo and calculated content.
+Open [localhost:3000](http://localhost:3000). To check and run a production build, use `npm run lint`, `npm run build`, then `npm start`. Jolpica standings and results, and Open-Meteo weather require network access and no credentials. The dashboard also contains demo and calculated content.
 
 ## Optional credentials
 
@@ -19,6 +19,7 @@ Set values in `.env.local` or in the hosting project's server environment. Resta
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | Strategic alerts and streamed Copilot responses |
 | `YOUTUBE_API_KEY` | YouTube Data API v3 channels and videos |
 | `GNEWS_API_KEY`, `NEWSDATA_API_KEY` | News feeds. Either provider can be used independently. |
+| `REST_COUNTRIES_API_KEY` | REST Countries v5 market data. Uses bundled reference data without a key. |
 | `EXCHANGE_RATE_API_KEY` | ExchangeRate-API live currency rates |
 | `HUGGINGFACE_API_KEY` | Hugging Face token with Inference Providers permission |
 | `CRON_SECRET` | Bearer secret for the Vercel daily refresh |

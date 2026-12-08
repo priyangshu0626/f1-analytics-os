@@ -30,7 +30,7 @@ export async function GET() {
 
     return NextResponse.json({
       data,
-      live: true,
+      live: data.youtube.length > 0 || data.newsArticles > 0,
       dataType: "LIVE DATA",
       sources: ["YouTube Data API", "GNews", "NewsData.io", "HuggingFace NLP"],
       timestamp: new Date().toISOString(),

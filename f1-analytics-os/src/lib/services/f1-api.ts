@@ -64,7 +64,10 @@ async function fetchJSON(url: string): Promise<unknown> {
   const res = await fetch(url, {
     signal: AbortSignal.timeout(8000),
     next: { revalidate: 3600 },
-    headers: { "Accept": "application/json" },
+    headers: {
+      Accept: "application/json",
+      "User-Agent": "F1-Analytics-OS/0.1 (+https://github.com/priyangshu0626/f1-analytics-os)",
+    },
   });
   if (!res.ok) throw new Error(`Jolpica API ${res.status}: ${url}`);
   return res.json();
@@ -74,7 +77,7 @@ async function fetchJSON(url: string): Promise<unknown> {
 
 export async function fetchDriverStandings(): Promise<DriverStanding[]> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const json: any = await fetchJSON(`${BASE_URL}/${SEASON}/driverStandings.json`);
+  const json: any = await fetchJSON(`${BASE_URL}/${SEASON}/driverstandings.json`);
   const list = json?.MRData?.StandingsTable?.StandingsLists?.[0]?.DriverStandings || [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return list.map((d: any) => ({
@@ -86,14 +89,14 @@ export async function fetchDriverStandings(): Promise<DriverStanding[]> {
     givenName: d.Driver.givenName,
     familyName: d.Driver.familyName,
     nationality: d.Driver.nationality,
-    constructorId: d.Constructors[0]?.constructorId || "",
-    constructorName: d.Constructors[0]?.name || "",
+    constructorId: d.Constructors?.[0]?.constructorId || "",
+    constructorName: d.Constructors?.[0]?.name || "",
   }));
 }
 
 export async function fetchConstructorStandings(): Promise<ConstructorStanding[]> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const json: any = await fetchJSON(`${BASE_URL}/${SEASON}/constructorStandings.json`);
+  const json: any = await fetchJSON(`${BASE_URL}/${SEASON}/constructorstandings.json`);
   const list = json?.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings || [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return list.map((c: any) => ({
@@ -108,7 +111,7 @@ export async function fetchConstructorStandings(): Promise<ConstructorStanding[]
 
 export async function fetchRaceSchedule(): Promise<RaceScheduleItem[]> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const json: any = await fetchJSON(`${BASE_URL}/${SEASON}.json?limit=30`);
+  const json: any = await fetchJSON(`${BASE_URL}/${SEASON}/races.json?limit=30`);
   const races = json?.MRData?.RaceTable?.Races || [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return races.map((r: any) => ({

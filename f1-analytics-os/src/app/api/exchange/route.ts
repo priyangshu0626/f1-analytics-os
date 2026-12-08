@@ -8,7 +8,7 @@ export async function GET() {
     const regions = getRegionalMarketData(rates);
     return NextResponse.json({
       data: { rates, regions },
-      live: true,
+      live: rates.live === true,
       timestamp: new Date().toISOString(),
     });
   } catch {
