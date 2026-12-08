@@ -4,16 +4,17 @@ export function getGeminiKey() {
   return process.env.GEMINI_API_KEY?.trim() || process.env.F1?.trim();
 }
 
-const DEFAULT_MODEL = "gemini-3.8-flash";
-const FALLBACK_MODEL = "gemini-3.5-flash-lite";
+const DEFAULT_MODEL = "gemini-3.5-flash-lite";
+const SECONDARY_MODEL = "gemini-3.8-flash";
 
 export async function requestGemini(prompt: string, key: string, signal: AbortSignal, stream = false) {
   const configuredModel = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
   const response = await generate(configuredModel, prompt, key, signal, stream);
-  if (![429, 503].includes(response.status) || configuredModel === FALLBACK_MODEL) return response;
+  const fallbackModel = configuredModel === DEFAULT_MODEL ? SECONDARY_MODEL : DEFAULT_MODEL;
+  if (![429, 503].includes(response.status)) return response;
 
   await response.body?.cancel();
-  return generate(FALLBACK_MODEL, prompt, key, signal, stream);
+  return generate(fallbackModel, prompt, key, signal, stream);
 }
 
 function generate(model: string, prompt: string, key: string, signal: AbortSignal, stream: boolean) {
