@@ -106,7 +106,7 @@ export default function SimulatorModule() {
     <motion.div variants={anim} initial="hidden" animate="show" className="space-y-6">
       {/* Scenario Builder */}
       <motion.div variants={ai} className="gradient-border p-[1px]">
-        <div className="rounded-2xl bg-[#0f0f12] p-6">
+        <div className="chart-container">
           <div className="flex items-center gap-3 mb-6">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#f59e0b] to-[#e10600] flex items-center justify-center">
               <Zap className="w-5 h-5 text-white" />
@@ -233,7 +233,7 @@ export default function SimulatorModule() {
               transition={{ delay: 0.5 }}
               className="gradient-border p-[1px]"
             >
-              <div className="rounded-2xl bg-[#0f0f12] p-6">
+              <div className="chart-container">
                 <div className="flex items-center gap-3 mb-4">
                   <Sparkles className="w-5 h-5 text-[#a855f7]" />
                   <h3 className="text-sm font-semibold text-white">AI Executive Summary</h3>

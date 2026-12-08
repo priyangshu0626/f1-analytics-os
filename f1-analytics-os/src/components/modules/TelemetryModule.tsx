@@ -7,7 +7,7 @@ import type { RaceDriver, RaceLap, RaceSession, TelemetrySample } from "@/lib/se
 const firstYear = 2023;
 const thisYear = new Date().getUTCFullYear();
 const years = Array.from({ length: thisYear - firstYear + 1 }, (_, index) => thisYear - index);
-const selectClass = "block w-full rounded-lg border border-white/15 bg-[#131318] px-3 py-2 text-sm text-white disabled:opacity-50";
+const selectClass = "dashboard-select";
 
 function useTelemetry<T>(params: string | null, attempt: number) {
   const [result, setResult] = useState<{ key: string; data: T[]; error?: string }>();
@@ -74,18 +74,8 @@ export default function TelemetryModule() {
   const lapTime = laps.data.find((item) => item.lap_number === selectedLap)?.lap_duration ?? null;
 
   return (
-    <section className="space-y-5" aria-labelledby="telemetry-heading">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 id="telemetry-heading" className="text-xl font-semibold text-white">Race Telemetry</h2>
-          <p className="mt-1 text-sm text-zinc-400">Explore recorded laps from completed Grands Prix, from 2023 onward.</p>
-        </div>
-        <a className="text-sm text-sky-300 hover:underline" href="https://openf1.org/docs/" target="_blank" rel="noreferrer">
-          Data source · OpenF1
-        </a>
-      </header>
-
-      <div className="chart-container grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <section className="space-y-5" aria-label="Race Telemetry">
+      <div className="chart-container telemetry-filters grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <label className="space-y-1 text-sm text-zinc-300">Season
           <select className={selectClass} value={year} onChange={(event) => {
             setYear(Number(event.target.value));
@@ -152,7 +142,7 @@ export default function TelemetryModule() {
 
       {samples.data.length > 0 && (
         <>
-          <dl className="chart-container grid grid-cols-3 gap-3 text-sm">
+          <dl className="chart-container telemetry-summary grid grid-cols-3 gap-3 text-sm">
             <div><dt className="text-zinc-400">Lap time</dt><dd className="font-data text-white">{formatLapTime(lapTime) || "—"}</dd></div>
             <div><dt className="text-zinc-400">Top recorded speed</dt><dd className="font-data text-white">{topSpeed === null ? "—" : `${topSpeed} km/h`}</dd></div>
             <div><dt className="text-zinc-400">Samples</dt><dd className="font-data text-white">{samples.data.length}</dd></div>
