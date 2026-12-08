@@ -43,7 +43,7 @@ async function askGemini(prompt: string): Promise<string> {
   const key = getGeminiKey();
   if (!key) return "";
   try {
-    const res = await requestGemini(AI_SAFETY_PREFIX + prompt, key, AbortSignal.timeout(15_000));
+    const res = await requestGemini(AI_SAFETY_PREFIX + prompt, key, AbortSignal.timeout(25_000));
     if (!res.ok) {
       console.warn("Gemini alerts provider returned status", res.status);
       return "";
