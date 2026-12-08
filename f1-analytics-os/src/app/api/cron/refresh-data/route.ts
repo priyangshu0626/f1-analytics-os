@@ -4,6 +4,7 @@
 // 9-stage pipeline. ALL data from real APIs.
 // No fabricated metrics. Persists to Supabase.
 
+import { createHash, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { setCache } from "@/lib/cache";
 import { fetchDriverStandings, fetchConstructorStandings, fetchRaceSchedule, fetchRaceResults, fetchNextRace } from "@/lib/services/f1-api";
@@ -28,8 +29,10 @@ async function withRetry<T>(fn: () => Promise<T>, retries = 3): Promise<T> {
 export async function GET(request: NextRequest) {
   const authHeader = request.headers.get("authorization");
   const cronSecret = process.env.CRON_SECRET;
-  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const headers = { "Cache-Control": "no-store" };
+  const hash = (value: string) => createHash("sha256").update(value).digest();
+  if (!cronSecret || !authHeader || !timingSafeEqual(hash(authHeader), hash(`Bearer ${cronSecret}`))) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers });
   }
 
   const startTime = Date.now();
@@ -47,7 +50,7 @@ export async function GET(request: NextRequest) {
       log.push(`✅ F1: ${drivers.length} drivers, ${constructors.length} constructors, ${results.length} race results`);
     } catch (err) {
       errors.push(`❌ F1 API: ${err}`);
-      return NextResponse.json({ success: false, errors, elapsed: Date.now() - startTime }, { status: 500 });
+      return NextResponse.json({ success: false, errors, elapsed: Date.now() - startTime }, { status: 500, headers });
     }
     await setCache("standings:drivers", drivers);
     await setCache("standings:constructors", constructors);
@@ -147,8 +150,8 @@ export async function GET(request: NextRequest) {
       dataIntegrity: "ALL metrics from real APIs. No AI-generated numbers.",
       stages: { f1: "✅", news: news.length > 0 ? "✅" : "⚠️", youtube: ytChannels.length > 0 ? "✅" : "⚠️", exchange: "✅", sentiment: "✅", analytics: "✅", alerts: alerts.length > 0 ? "✅" : "⚠️", weather: "✅", countries: "✅" },
       log, errors: errors.length > 0 ? errors : undefined,
-    });
+    }, { headers });
   } catch (err) {
-    return NextResponse.json({ success: false, error: String(err), elapsed: Date.now() - startTime }, { status: 500 });
+    return NextResponse.json({ success: false, error: String(err), elapsed: Date.now() - startTime }, { status: 500, headers });
   }
 }

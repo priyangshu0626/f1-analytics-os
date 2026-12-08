@@ -183,7 +183,7 @@ function Trace({ title, unit, data, primary, secondary, domain, stepped = false 
       <h3 className="mb-2 text-sm font-semibold text-white">{title}{unit ? ` (${unit})` : ""}</h3>
       {secondary && <p className="mb-2 text-xs text-zinc-400">Blue: throttle · Red: brake on/off</p>}
       <div className="h-52 min-w-0">
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 320, height: 208 }}>
           <LineChart data={data}>
             <CartesianGrid stroke="#27272a" vertical={false} />
             <XAxis dataKey="seconds" type="number" unit="s" domain={[0, "dataMax"]} tick={{ fill: "#a1a1aa", fontSize: 11 }} />

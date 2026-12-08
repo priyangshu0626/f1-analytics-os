@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useAppStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
@@ -26,10 +27,10 @@ export default function Sidebar() {
       initial={false}
       animate={{ width: sidebarOpen ? 260 : 72 }}
       transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-      className="fixed left-0 top-0 bottom-0 z-40 flex flex-col border-r border-white/[0.06] bg-[#0c0c0f]"
+      className="dashboard-sidebar fixed left-0 top-0 bottom-0 z-40 flex flex-col"
     >
       {/* Logo */}
-      <div className="flex items-center h-16 px-4 border-b border-white/[0.06]">
+      <Link href="/" className="dashboard-brand flex items-center h-16 px-4 border-b border-white/[0.06]" aria-label="F1 Analytics OS home">
         <div className="flex items-center gap-3 overflow-hidden">
           <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#e10600] to-[#ff6b35] flex items-center justify-center flex-shrink-0">
             <Activity className="w-5 h-5 text-white" />
@@ -49,16 +50,18 @@ export default function Sidebar() {
             )}
           </AnimatePresence>
         </div>
-      </div>
+      </Link>
 
       {/* Navigation */}
-      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+      <nav className="dashboard-nav flex-1 px-3 py-4 space-y-1 overflow-y-auto" aria-label="Dashboard modules">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeModule === item.id;
           return (
             <button
               key={item.id}
+              aria-label={item.label}
+              aria-current={isActive ? "page" : undefined}
               onClick={() => setActiveModule(item.id)}
               className={cn(
                 "sidebar-link w-full group",
@@ -95,7 +98,7 @@ export default function Sidebar() {
       </nav>
 
       {/* Bottom */}
-      <div className="px-3 py-3 border-t border-white/[0.06] space-y-1">
+      <div className="dashboard-sidebar-footer px-3 py-3 border-t border-white/[0.06] space-y-1">
         <button
           onClick={() => setActiveModule("settings")}
           className="sidebar-link w-full group"
@@ -104,6 +107,7 @@ export default function Sidebar() {
           {sidebarOpen && <span>Settings</span>}
         </button>
         <button
+          aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
           onClick={toggleSidebar}
           className="sidebar-link w-full group justify-center"
         >

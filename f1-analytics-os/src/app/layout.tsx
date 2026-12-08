@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import type { Metadata } from "next";
 import "./globals.css";
 
@@ -7,11 +8,12 @@ export const metadata: Metadata = {
   keywords: ["F1", "Formula 1", "Analytics", "Business Intelligence", "Sponsorship", "Commercial Strategy"],
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  await connection();
   return (
     <html lang="en" className="dark h-full antialiased">
       <head>
@@ -20,8 +22,9 @@ export default function RootLayout({
         {/* eslint-disable-next-line @next/next/no-page-custom-font -- This root layout wraps every App Router page. */}
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
       </head>
-      <body className="min-h-full bg-[#09090b] text-white overflow-hidden">
+      <body className="min-h-full bg-[#09090b] text-white">
         {children}
+        <div className="site-watermark" aria-hidden>F1 Analytics OS</div>
       </body>
     </html>
   );
