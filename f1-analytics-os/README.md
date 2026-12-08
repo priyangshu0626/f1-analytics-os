@@ -30,7 +30,7 @@ Set values in `.env.local` or in the hosting project's server environment. Resta
 | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Optional persistent cache |
 | `F1_SEASON` | Optional Jolpica season override, such as `2026` |
 
-Replace `NEXT_PUBLIC_GEMINI_API_KEY` with `GEMINI_API_KEY`. Revoke the old Google key if a client build ever included it, and deploy with a fresh key. Local development enables Copilot when a key is configured. Production requires `ENABLE_PUBLIC_COPILOT=true`. On an internet-facing deployment, configure authentication or a platform rate limit for `POST /api/copilot` before enabling it to protect the Gemini quota.
+The production project also accepts its existing server-only `F1` secret as a fallback for `GEMINI_API_KEY`. Replace `NEXT_PUBLIC_GEMINI_API_KEY` with `GEMINI_API_KEY`. Revoke the old Google key if a client build ever included it, and deploy with a fresh key. Local development enables Copilot when a key is configured. Production requires `ENABLE_PUBLIC_COPILOT=true`. On an internet-facing deployment, configure authentication or a platform rate limit for `POST /api/copilot` before enabling it to protect the Gemini quota.
 
 The refresh endpoint requires `Authorization: Bearer <CRON_SECRET>`. Vercel sends this header when the variable is configured. The app also fetches data on demand.
 
