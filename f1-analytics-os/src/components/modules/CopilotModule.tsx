@@ -102,7 +102,7 @@ export default function CopilotModule() {
   };
 
   return (
-    <motion.div variants={anim} initial="hidden" animate="show" className="flex flex-col h-[calc(100vh-7rem)]">
+    <motion.div variants={anim} initial="hidden" animate="show" className="dashboard-copilot flex flex-col">
       {/* Header */}
       <motion.div variants={ai} className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
@@ -129,7 +129,7 @@ export default function CopilotModule() {
       </motion.div>
 
       {/* Chat Area */}
-      <div className="flex-1 overflow-y-auto rounded-2xl border border-white/[0.06] bg-[#0c0c0f] p-4 space-y-4">
+      <div className="glass-panel flex-1 overflow-y-auto p-4 space-y-4">
         {messages.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center px-4">
             <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#0ea5e9]/20 to-[#a855f7]/20 flex items-center justify-center mb-6">
