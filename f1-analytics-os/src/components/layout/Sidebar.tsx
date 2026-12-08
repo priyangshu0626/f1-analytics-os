@@ -14,6 +14,7 @@ const navItems = [
   { id: "fans", label: "Fan Intelligence", icon: Users },
   { id: "markets", label: "Market Intel", icon: Globe },
   { id: "simulator", label: "Race Simulator", icon: Zap },
+  { id: "telemetry", label: "Race Telemetry", icon: Activity },
   { id: "copilot", label: "AI Copilot", icon: MessageSquare },
 ];
 

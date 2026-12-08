@@ -13,6 +13,7 @@ const CommercialModule = dynamic(() => import("@/components/modules/CommercialMo
 const FanModule = dynamic(() => import("@/components/modules/FanModule"), { loading: () => <ModuleLoader /> });
 const MarketModule = dynamic(() => import("@/components/modules/MarketModule"), { loading: () => <ModuleLoader /> });
 const SimulatorModule = dynamic(() => import("@/components/modules/SimulatorModule"), { loading: () => <ModuleLoader /> });
+const TelemetryModule = dynamic(() => import("@/components/modules/TelemetryModule"), { loading: () => <ModuleLoader /> });
 const CopilotModule = dynamic(() => import("@/components/modules/CopilotModule"), { loading: () => <ModuleLoader /> });
 
 // Static fallback ticker headlines (replaced by live data when available)
@@ -44,6 +45,7 @@ const modules: Record<string, React.ComponentType> = {
   fans: FanModule,
   markets: MarketModule,
   simulator: SimulatorModule,
+  telemetry: TelemetryModule,
   copilot: CopilotModule,
 };
 

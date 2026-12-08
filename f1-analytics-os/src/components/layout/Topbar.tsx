@@ -8,6 +8,7 @@ const moduleLabels: Record<string, string> = {
   sponsorship: "Sponsorship ROI Intelligence",
   fans: "Fan Intelligence & Social Analytics",
   merchandise: "Merchandise & Revenue Intelligence",
+  telemetry: "Race Telemetry",
   simulator: "Race Weekend Commercial Simulator",
   copilot: "AI Strategy Copilot",
   settings: "System Settings",
