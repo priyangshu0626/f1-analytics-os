@@ -44,11 +44,15 @@ async function askGemini(prompt: string): Promise<string> {
   if (!key) return "";
   try {
     const res = await requestGemini(AI_SAFETY_PREFIX + prompt, key, AbortSignal.timeout(15_000));
-    if (!res.ok) return "";
+    if (!res.ok) {
+      console.warn("Gemini alerts provider returned status", res.status);
+      return "";
+    }
     const data = await res.json();
     const parts: { text?: string; thought?: boolean }[] = data.candidates?.[0]?.content?.parts ?? [];
     return parts.filter((part) => !part.thought).map((part) => part.text ?? "").join("");
   } catch {
+    console.warn("Gemini alerts request failed or timed out");
     return "";
   }
 }
@@ -110,6 +114,7 @@ Return ONLY a JSON array. Each alert:
       if (parsed.success) return parsed.data;
     }
   } catch {}
+  if (raw) console.warn("Gemini alerts response did not match the expected format");
 
   // Deterministic fallback from REAL data
   return generateFallbackAlerts(constructors, drivers);

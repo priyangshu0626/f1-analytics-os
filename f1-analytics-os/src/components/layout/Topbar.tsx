@@ -5,6 +5,8 @@ import { Search, Bell, Command, ChevronRight, Filter } from "lucide-react";
 
 const moduleLabels: Record<string, string> = {
   "command-center": "Executive Command Center",
+  commercial: "Commercial Intelligence",
+  markets: "Market Intelligence",
   sponsorship: "Sponsorship ROI Intelligence",
   fans: "Fan Intelligence & Social Analytics",
   merchandise: "Merchandise & Revenue Intelligence",
@@ -18,11 +20,11 @@ export default function Topbar() {
   const { activeModule, setCommandPaletteOpen, setNotificationsOpen, selectedTeam, setSelectedTeam } = useAppStore();
 
   return (
-    <header className="h-14 border-b border-white/[0.06] bg-[#09090b]/80 backdrop-blur-xl flex items-center justify-between px-6 sticky top-0 z-30">
+    <header className="dashboard-topbar h-14 shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 sticky top-0 z-30">
       {/* Breadcrumbs */}
       <div className="flex items-center gap-2 text-sm">
-        <span className="text-zinc-500">F1 Analytics OS</span>
-        <ChevronRight className="w-3.5 h-3.5 text-zinc-600" />
+        <span className="hidden sm:inline text-zinc-400">F1 Analytics OS</span>
+        <ChevronRight className="hidden sm:block w-3.5 h-3.5 text-zinc-500" />
         <span className="text-white font-medium">{moduleLabels[activeModule] || activeModule}</span>
       </div>
 

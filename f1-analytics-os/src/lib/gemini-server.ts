@@ -15,7 +15,11 @@ export function requestGemini(prompt: string, key: string, signal: AbortSignal, 
     signal,
     body: JSON.stringify({
       contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.3, maxOutputTokens: 4096 },
+      generationConfig: {
+        temperature: 0.3,
+        maxOutputTokens: 4096,
+        ...(stream ? {} : { responseMimeType: "application/json" }),
+      },
     }),
   });
 }
