@@ -11,6 +11,7 @@ const commands = [
   { id: "fans", label: "Fan Intelligence & Social Analytics", icon: Users, group: "Modules" },
   { id: "merchandise", label: "Merchandise & Revenue Intelligence", icon: ShoppingBag, group: "Modules" },
   { id: "simulator", label: "Race Weekend Simulator", icon: Zap, group: "Modules" },
+  { id: "telemetry", label: "Race Telemetry", icon: Zap, group: "Modules" },
   { id: "copilot", label: "AI Strategy Copilot", icon: MessageSquare, group: "Modules" },
   { id: "settings", label: "Settings", icon: Settings, group: "System" },
 ];

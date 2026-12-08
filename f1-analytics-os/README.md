@@ -10,6 +10,10 @@ npm run dev
 
 Open [localhost:3000](http://localhost:3000). To check and run a production build, use `npm run lint`, `npm run build`, then `npm start`. Jolpica standings and results, and Open-Meteo weather require network access and no credentials. The dashboard also contains demo and calculated content.
 
+## Race telemetry
+
+Open **Race Telemetry** and choose a season, Grand Prix, driver, and timed lap. The dashboard requests historical car data from [OpenF1](https://openf1.org/docs/) for completed races from 2023 onward. Historical access requires no API key. Charts show recorded speed, throttle, brake activation, gear, and RPM. Missing timings or samples are shown as unavailable.
+
 ## Optional credentials
 
 Set values in `.env.local` or in the hosting project's server environment. Restart the local server after changes. In Vercel, set the root directory to `f1-analytics-os` and redeploy after changing environment variables.
