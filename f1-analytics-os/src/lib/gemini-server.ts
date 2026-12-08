@@ -1,0 +1,17 @@
+const BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models";
+
+export function requestGemini(prompt: string, key: string, signal: AbortSignal, stream = false) {
+  const model = encodeURIComponent(process.env.GEMINI_MODEL || "gemini-2.5-pro");
+  const method = stream ? "streamGenerateContent?alt=sse" : "generateContent";
+
+  return fetch(`${BASE_URL}/${model}:${method}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+    cache: "no-store",
+    signal,
+    body: JSON.stringify({
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.3, maxOutputTokens: 4096 },
+    }),
+  });
+}

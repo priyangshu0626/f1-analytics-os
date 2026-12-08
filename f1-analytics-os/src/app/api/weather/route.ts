@@ -6,7 +6,7 @@ import { fetchRaceSchedule } from "@/lib/services/f1-api";
 export async function GET() {
   try {
     const weather = await getOrFetch("weather", async () => {
-      const schedule = await fetchRaceSchedule();
+      const schedule = await getOrFetch("schedule", fetchRaceSchedule);
       return fetchAllRaceWeather(schedule);
     });
     return NextResponse.json({

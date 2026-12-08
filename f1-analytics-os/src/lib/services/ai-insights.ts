@@ -18,31 +18,36 @@ import type { ConstructorStanding, DriverStanding, RaceResult } from "./f1-api";
 import type { NewsArticle } from "./news-api";
 import type { AIInsight } from "../data";
 
-const GEMINI_API_KEY = process.env.NEXT_PUBLIC_GEMINI_API_KEY || "";
-const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-pro:generateContent";
+import { z } from "zod";
+import { requestGemini } from "../gemini-server";
 
 // ============================================
 // MANDATORY AI SAFETY PROMPT PREFIX
 // ============================================
+
+const alertsSchema = z.array(z.object({
+  id: z.string(),
+  type: z.enum(["opportunity", "anomaly", "risk", "growth", "prediction"]),
+  severity: z.enum(["high", "medium", "low"]),
+  title: z.string(),
+  summary: z.string(),
+  module: z.enum(["commercial", "fans", "markets", "simulator"]),
+  timestamp: z.string(),
+})).length(5);
 
 const AI_SAFETY_PREFIX = `CRITICAL INSTRUCTION: Never fabricate or estimate statistics, telemetry, standings, sponsorship values, engagement metrics, or financial figures. Only analyze the structured real-world data provided in the input. If sufficient data is unavailable, explicitly state that the available dataset is limited. All numbers you reference MUST come from the data provided below.\n\n`;
 
 // ---- Gemini Helper ----
 
 async function askGemini(prompt: string): Promise<string> {
-  if (!GEMINI_API_KEY) return "";
+  const key = process.env.GEMINI_API_KEY?.trim();
+  if (!key) return "";
   try {
-    const res = await fetch(`${GEMINI_URL}?key=${GEMINI_API_KEY}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: AI_SAFETY_PREFIX + prompt }] }],
-        generationConfig: { temperature: 0.3, maxOutputTokens: 4096 },
-      }),
-    });
+    const res = await requestGemini(AI_SAFETY_PREFIX + prompt, key, AbortSignal.timeout(15_000));
     if (!res.ok) return "";
     const data = await res.json();
-    return data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    const parts: { text?: string; thought?: boolean }[] = data.candidates?.[0]?.content?.parts ?? [];
+    return parts.filter((part) => !part.thought).map((part) => part.text ?? "").join("");
   } catch {
     return "";
   }
@@ -74,9 +79,9 @@ export async function generateStrategicAlerts(
     .map((n) => n.title)
     .join("; ");
 
-  const prompt = `You are an F1 commercial intelligence analyst. Based on the REAL 2026 F1 data provided below, generate exactly 5 strategic business alerts.
+  const prompt = `You are an F1 commercial intelligence analyst. Based on the real F1 data provided below, generate exactly 5 strategic business alerts.
 
-REAL 2026 DATA:
+F1 DATA:
 - CONSTRUCTOR STANDINGS: ${standingsContext}
 - DRIVER STANDINGS (top 10): ${driversContext}
 - ${lastRaceContext}
@@ -100,7 +105,10 @@ Return ONLY a JSON array. Each alert:
   const raw = await askGemini(prompt);
   try {
     const jsonMatch = raw.match(/\[[\s\S]*\]/);
-    if (jsonMatch) return JSON.parse(jsonMatch[0]);
+    if (jsonMatch) {
+      const parsed = alertsSchema.safeParse(JSON.parse(jsonMatch[0]));
+      if (parsed.success) return parsed.data;
+    }
   } catch {}
 
   // Deterministic fallback from REAL data
@@ -114,13 +122,13 @@ function generateFallbackAlerts(
   const leader = constructors[0];
   const topDriver = drivers[0];
 
-  return [
+  const alerts: AIInsight[] = [
     {
       id: "a1",
       type: "growth",
       severity: "high",
       title: `${leader?.constructorName || "—"} Leads Constructor Championship`,
-      summary: `${leader?.constructorName} is P1 with ${leader?.points}pts and ${leader?.wins} wins after ${constructors.length > 0 ? "round " + constructors.length : "early"} races. This is factual standings data from Jolpica F1 API.`,
+      summary: `${leader?.constructorName} is P1 with ${leader?.points}pts and ${leader?.wins} wins. This is factual standings data from Jolpica F1 API.`,
       module: "commercial",
       timestamp: "Updated with latest standings",
     },
@@ -143,6 +151,9 @@ function generateFallbackAlerts(
       timestamp: "Updated with latest standings",
     },
   ];
+  return alerts.filter((alert) =>
+    alert.id === "a1" ? Boolean(leader) : alert.id === "a2" ? Boolean(topDriver) : constructors.length >= 2
+  );
 }
 
 // ============================================

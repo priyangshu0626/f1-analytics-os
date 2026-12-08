@@ -11,7 +11,7 @@ export async function GET() {
   try {
     const data = await getOrFetch("commercial", async () => {
       const [constructors, ytChannels, news, results] = await Promise.all([
-        fetchConstructorStandings(), fetchF1ChannelStats(), fetchF1News(10), fetchRaceResults(),
+        getOrFetch("standings:constructors", fetchConstructorStandings), getOrFetch("youtube:channels", fetchF1ChannelStats), getOrFetch("news", () => fetchF1News(10)), getOrFetch("results", fetchRaceResults),
       ]);
       const sentimentResults = await analyzeSentiment(news.map((n) => n.title));
       return {

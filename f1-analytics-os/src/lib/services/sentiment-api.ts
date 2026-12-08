@@ -5,7 +5,7 @@
 // analysis on F1 news headlines and social content.
 
 const HF_API_KEY = process.env.HUGGINGFACE_API_KEY || "";
-const MODEL_URL = "https://api-inference.huggingface.co/models/cardiffnlp/twitter-roberta-base-sentiment-latest";
+const MODEL_URL = "https://router.huggingface.co/hf-inference/models/cardiffnlp/twitter-roberta-base-sentiment-latest";
 
 export interface SentimentResult {
   text: string;
@@ -30,6 +30,7 @@ export async function analyzeSentiment(texts: string[]): Promise<SentimentResult
           try {
             const res = await fetch(MODEL_URL, {
               method: "POST",
+              signal: AbortSignal.timeout(4000),
               headers: {
                 "Authorization": `Bearer ${HF_API_KEY}`,
                 "Content-Type": "application/json",
@@ -75,7 +76,7 @@ export async function analyzeSentiment(texts: string[]): Promise<SentimentResult
  * Aggregate sentiment results into a summary score (0-100).
  */
 export function aggregateSentiment(results: SentimentResult[]): { score: number; positive: number; neutral: number; negative: number } {
-  if (results.length === 0) return { score: 70, positive: 50, neutral: 35, negative: 15 };
+  if (results.length === 0) return { score: 0, positive: 0, neutral: 0, negative: 0 };
 
   const positive = results.filter((r) => r.label === "positive").length;
   const neutral = results.filter((r) => r.label === "neutral").length;

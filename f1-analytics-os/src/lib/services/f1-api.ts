@@ -6,7 +6,7 @@
 // Rate limit: 4 req/s, 500 req/hr (be courteous).
 
 const BASE_URL = "https://api.jolpi.ca/ergast/f1";
-const SEASON = "2026";
+const SEASON = process.env.F1_SEASON || "current";
 
 // ---- Types ----
 
@@ -62,8 +62,12 @@ export interface RaceResult {
 
 async function fetchJSON(url: string): Promise<unknown> {
   const res = await fetch(url, {
-    next: { revalidate: 86400 }, // 24h ISR cache
-    headers: { "Accept": "application/json" },
+    signal: AbortSignal.timeout(8000),
+    next: { revalidate: 3600 },
+    headers: {
+      Accept: "application/json",
+      "User-Agent": "F1-Analytics-OS/0.1 (+https://github.com/priyangshu0626/f1-analytics-os)",
+    },
   });
   if (!res.ok) throw new Error(`Jolpica API ${res.status}: ${url}`);
   return res.json();
@@ -73,7 +77,7 @@ async function fetchJSON(url: string): Promise<unknown> {
 
 export async function fetchDriverStandings(): Promise<DriverStanding[]> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const json: any = await fetchJSON(`${BASE_URL}/${SEASON}/driverStandings.json`);
+  const json: any = await fetchJSON(`${BASE_URL}/${SEASON}/driverstandings.json`);
   const list = json?.MRData?.StandingsTable?.StandingsLists?.[0]?.DriverStandings || [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return list.map((d: any) => ({
@@ -85,14 +89,14 @@ export async function fetchDriverStandings(): Promise<DriverStanding[]> {
     givenName: d.Driver.givenName,
     familyName: d.Driver.familyName,
     nationality: d.Driver.nationality,
-    constructorId: d.Constructors[0]?.constructorId || "",
-    constructorName: d.Constructors[0]?.name || "",
+    constructorId: d.Constructors?.[0]?.constructorId || "",
+    constructorName: d.Constructors?.[0]?.name || "",
   }));
 }
 
 export async function fetchConstructorStandings(): Promise<ConstructorStanding[]> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const json: any = await fetchJSON(`${BASE_URL}/${SEASON}/constructorStandings.json`);
+  const json: any = await fetchJSON(`${BASE_URL}/${SEASON}/constructorstandings.json`);
   const list = json?.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings || [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return list.map((c: any) => ({
@@ -107,7 +111,7 @@ export async function fetchConstructorStandings(): Promise<ConstructorStanding[]
 
 export async function fetchRaceSchedule(): Promise<RaceScheduleItem[]> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const json: any = await fetchJSON(`${BASE_URL}/${SEASON}.json?limit=30`);
+  const json: any = await fetchJSON(`${BASE_URL}/${SEASON}/races.json?limit=30`);
   const races = json?.MRData?.RaceTable?.Races || [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return races.map((r: any) => ({
@@ -121,11 +125,28 @@ export async function fetchRaceSchedule(): Promise<RaceScheduleItem[]> {
 }
 
 export async function fetchRaceResults(): Promise<RaceResult[]> {
+  const limit = 100;
+  const races = new Map<number, RaceResult>();
+
+  for (let offset = 0; ; offset += limit) {
+    const page = await fetchRaceResultsPage(limit, offset);
+    for (const race of page.races) {
+      const existing = races.get(race.round);
+      if (existing) existing.results.push(...race.results);
+      else races.set(race.round, race);
+    }
+    if (offset + limit >= page.total) break;
+  }
+
+  return [...races.values()].sort((a, b) => a.round - b.round);
+}
+
+async function fetchRaceResultsPage(limit: number, offset: number) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const json: any = await fetchJSON(`${BASE_URL}/${SEASON}/results.json?limit=200`);
+  const json: any = await fetchJSON(`${BASE_URL}/${SEASON}/results.json?limit=${limit}&offset=${offset}`);
   const races = json?.MRData?.RaceTable?.Races || [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return races.map((r: any) => ({
+  const results: RaceResult[] = races.map((r: any) => ({
     round: parseInt(r.round),
     raceName: r.raceName,
     date: r.date,
@@ -142,6 +163,7 @@ export async function fetchRaceResults(): Promise<RaceResult[]> {
       time: res.Time?.time,
     })),
   }));
+  return { races: results, total: Number(json?.MRData?.total) || 0 };
 }
 
 export async function fetchNextRace(): Promise<RaceScheduleItem | null> {

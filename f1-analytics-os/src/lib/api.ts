@@ -8,7 +8,7 @@ export async function fetchFromAPI(endpoint: string) {
     }
     const result = await response.json();
     return result.data;
-  } catch (error) {
+  } catch {
     console.warn(`Failed to fetch from ${endpoint}, using fallback data.`);
     return null;
   }
@@ -60,9 +60,9 @@ export function useLiveData<T>(endpoint: string, fallbackData: T): { data: T; lo
       try {
         setLoading(true);
         const result = await fetchFromAPI(endpoint);
-        if (mounted && result) {
-          setData(result);
-          setError(false);
+        if (mounted) {
+          if (result != null) setData(result);
+          setError(result == null);
         }
       } catch {
         if (mounted) setError(true);

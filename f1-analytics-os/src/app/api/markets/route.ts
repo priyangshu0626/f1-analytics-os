@@ -16,7 +16,7 @@ export async function GET() {
 
     return NextResponse.json({
       data,
-      live: true,
+      live: data.rates.live === true || data.countries.some((country) => country.source === "rest-countries"),
       dataType: "LIVE DATA",
       sources: ["ExchangeRate API", "REST Countries API"],
       timestamp: new Date().toISOString(),

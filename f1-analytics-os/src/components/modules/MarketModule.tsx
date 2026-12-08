@@ -1,8 +1,8 @@
 "use client";
 import { motion } from "framer-motion";
 import { useLiveData } from "@/lib/api";
-import { formatNumber, cn } from "@/lib/utils";
-import { Globe, DollarSign, TrendingUp, MapPin, Flag } from "lucide-react";
+import { formatNumber } from "@/lib/utils";
+import { Globe, DollarSign, MapPin, Flag } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Cell
 } from "recharts";

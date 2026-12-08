@@ -1,13 +1,14 @@
 "use client";
 import { motion } from "framer-motion";
-import { fallbackAlerts } from "@/lib/data";
+import type { AIInsight } from "@/lib/data";
+import type { DriverStanding, ConstructorStanding } from "@/lib/services/f1-api";
 import { useLiveData } from "@/lib/api";
 import { useAppStore } from "@/lib/store";
 import { formatNumber, cn } from "@/lib/utils";
 import {
-  Trophy, TrendingUp, Users, Activity, Brain,
-  ArrowUpRight, ArrowDownRight, AlertTriangle, Lightbulb, Zap,
-  Shield, BarChart3, Globe, ChevronRight, Video, Newspaper
+  Trophy, TrendingUp, Activity, Brain,
+  AlertTriangle, Lightbulb, Zap,
+  Shield, BarChart3, ChevronRight, Video, Newspaper
 } from "lucide-react";
 import {
   AreaChart, Area, XAxis, YAxis, Tooltip,
@@ -84,9 +85,8 @@ export default function CommandCenter() {
   // All real data
   const { data: kpis } = useLiveData<KPIData[]>("/kpis", []);
   const { data: commercial } = useLiveData<CommercialData>("/commercial", { profiles: [], pointsProgression: [] });
-  const { data: standingsData } = useLiveData<{ drivers: any[], constructors: any[] }>("/standings", { drivers: [], constructors: [] });
-  const { data: liveAlerts } = useLiveData("/alerts", fallbackAlerts);
-  const aiInsights = Array.isArray(liveAlerts) && liveAlerts.length > 0 ? liveAlerts : fallbackAlerts;
+  const { data: standingsData } = useLiveData<{ drivers: DriverStanding[], constructors: ConstructorStanding[] }>("/standings", { drivers: [], constructors: [] });
+  const { data: aiInsights, loading: alertsLoading } = useLiveData<AIInsight[]>("/alerts", []);
 
   const profiles = selectedTeam === "All Teams"
     ? commercial.profiles
@@ -155,6 +155,7 @@ export default function CommandCenter() {
           </div>
           <p className="text-[10px] text-zinc-500 mb-3">AI interpretation of real standings data — no fabricated numbers</p>
           <div className="flex-1 space-y-3 overflow-y-auto max-h-[300px]">
+            {!alertsLoading && aiInsights.length === 0 && <p className="text-sm text-zinc-400">No strategic alerts available.</p>}
             {aiInsights.map((insight) => {
               const Icon = insightIcons[insight.type] || AlertTriangle;
               return (
@@ -192,7 +193,7 @@ export default function CommandCenter() {
             <SourceBadge source="Jolpica F1 API" dataType="LIVE DATA" compact />
           </div>
           <div className="mt-3 space-y-2 max-h-[400px] overflow-y-auto pr-1">
-            {standingsData.drivers.slice(0, 10).map((d: any, idx: number) => (
+            {standingsData.drivers.slice(0, 10).map((d, idx) => (
               <div key={d.driverId} className="flex items-center justify-between p-2.5 rounded-lg bg-white/[0.02] border border-white/[0.04]">
                 <div className="flex items-center gap-3">
                   <span className={cn("position-badge", idx === 0 ? "p1" : idx === 1 ? "p2" : idx === 2 ? "p3" : "bg-white/[0.06] text-zinc-400")}>
@@ -218,7 +219,7 @@ export default function CommandCenter() {
             <SourceBadge source="Jolpica F1 API" dataType="LIVE DATA" compact />
           </div>
           <div className="mt-3 space-y-2 max-h-[400px] overflow-y-auto pr-1">
-            {standingsData.constructors.map((c: any, idx: number) => (
+            {standingsData.constructors.map((c, idx) => (
               <div key={c.constructorId} className="flex items-center justify-between p-2.5 rounded-lg bg-white/[0.02] border border-white/[0.04]">
                 <div className="flex items-center gap-3">
                   <span className={cn("position-badge", idx === 0 ? "p1" : idx === 1 ? "p2" : idx === 2 ? "p3" : "bg-white/[0.06] text-zinc-400")}>

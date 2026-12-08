@@ -1,7 +1,7 @@
 import json
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-import os
+from pathlib import Path
 
 app = FastAPI(title="F1 Analytics OS API")
 
@@ -14,7 +14,7 @@ app.add_middleware(
 )
 
 def load_data():
-    with open("data.json", "r") as f:
+    with Path(__file__).with_name("data.json").open(encoding="utf-8") as f:
         return json.load(f)
 
 @app.get("/api/kpis")

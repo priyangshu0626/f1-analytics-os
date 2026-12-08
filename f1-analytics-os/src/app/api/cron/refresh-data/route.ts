@@ -5,7 +5,7 @@
 // No fabricated metrics. Persists to Supabase.
 
 import { NextRequest, NextResponse } from "next/server";
-import { setCache, invalidateAll } from "@/lib/cache";
+import { setCache } from "@/lib/cache";
 import { fetchDriverStandings, fetchConstructorStandings, fetchRaceSchedule, fetchRaceResults, fetchNextRace } from "@/lib/services/f1-api";
 import { fetchF1News } from "@/lib/services/news-api";
 import { fetchF1ChannelStats, fetchF1TrendingVideos } from "@/lib/services/youtube-api";
@@ -28,7 +28,7 @@ async function withRetry<T>(fn: () => Promise<T>, retries = 3): Promise<T> {
 export async function GET(request: NextRequest) {
   const authHeader = request.headers.get("authorization");
   const cronSecret = process.env.CRON_SECRET;
-  if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -37,8 +37,6 @@ export async function GET(request: NextRequest) {
   const errors: string[] = [];
 
   try {
-    invalidateAll();
-
     // ═══ STAGE 1: Core F1 Data (Jolpica) ═══
     let drivers, constructors, schedule, results, nextRace;
     try {
@@ -87,10 +85,11 @@ export async function GET(request: NextRequest) {
     await setCache("exchangeRates", exchangeRates);
 
     // ═══ STAGE 5: Sentiment Analysis (HuggingFace — real NLP) ═══
-    let sentimentScore = 70;
+    let sentimentScore = 0;
+    let sentimentResults: Awaited<ReturnType<typeof analyzeSentiment>> = [];
     try {
       if (news.length > 0) {
-        const sentimentResults = await analyzeSentiment(news.map((n) => n.title));
+        sentimentResults = await analyzeSentiment(news.map((n) => n.title));
         const sentimentData = aggregateSentiment(sentimentResults);
         sentimentScore = sentimentData.score;
         await setCache("sentiment", sentimentData);
@@ -101,7 +100,6 @@ export async function GET(request: NextRequest) {
 
     // ═══ STAGE 6: Deterministic Analytics (formulas, not AI) ═══
     try {
-      const sentimentResults = await analyzeSentiment(news.map((n) => n.title));
       const profiles = computeConstructorProfiles(constructors, ytChannels, news, sentimentResults);
       await setCache("commercial", { profiles, pointsProgression: computePointsProgression(results, constructors) });
 

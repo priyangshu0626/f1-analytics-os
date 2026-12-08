@@ -10,6 +10,7 @@ export interface ExchangeRates {
   base: string;
   rates: Record<string, number>;
   lastUpdated: string;
+  live?: boolean;
 }
 
 // Key currencies for F1 markets
@@ -21,7 +22,7 @@ export async function fetchExchangeRates(): Promise<ExchangeRates> {
   try {
     const res = await fetch(
       `https://v6.exchangerate-api.com/v6/${API_KEY}/latest/USD`,
-      { next: { revalidate: 86400 } }
+      { signal: AbortSignal.timeout(6000), next: { revalidate: 86400 } }
     );
     if (!res.ok) {
       console.error(`Exchange rate API error: ${res.status}`);
@@ -39,11 +40,12 @@ export async function fetchExchangeRates(): Promise<ExchangeRates> {
 
     return {
       base: "USD",
+      live: true,
       rates,
       lastUpdated: data.time_last_update_utc || new Date().toISOString(),
     };
-  } catch (err) {
-    console.error("Exchange rate fetch error:", err);
+  } catch {
+    console.error("Exchange rate fetch error");
     return getFallbackRates();
   }
 }
@@ -77,6 +79,7 @@ function getFallbackRates(): ExchangeRates {
       BRL: 4.97, AED: 3.67, INR: 83.12, SGD: 1.34, CHF: 0.88,
       CAD: 1.36, MXN: 17.15, SAR: 3.75,
     },
-    lastUpdated: new Date().toISOString(),
+    lastUpdated: "",
+    live: false,
   };
 }

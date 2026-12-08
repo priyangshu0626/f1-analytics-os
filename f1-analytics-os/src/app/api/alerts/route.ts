@@ -3,13 +3,12 @@ import { getOrFetch } from "@/lib/cache";
 import { fetchConstructorStandings, fetchDriverStandings, fetchRaceResults } from "@/lib/services/f1-api";
 import { fetchF1News } from "@/lib/services/news-api";
 import { generateStrategicAlerts } from "@/lib/services/ai-insights";
-import { fallbackAlerts } from "@/lib/data";
 
 export async function GET() {
   try {
     const alerts = await getOrFetch("alerts", async () => {
       const [constructors, drivers, results, news] = await Promise.all([
-        fetchConstructorStandings(), fetchDriverStandings(), fetchRaceResults(), fetchF1News(10),
+        getOrFetch("standings:constructors", fetchConstructorStandings), getOrFetch("standings:drivers", fetchDriverStandings), getOrFetch("results", fetchRaceResults), getOrFetch("news", () => fetchF1News(10)),
       ]);
       return generateStrategicAlerts(constructors, drivers, results, news);
     });
@@ -19,12 +18,12 @@ export async function GET() {
       live: true,
       dataType: "AI SUMMARY",
       disclaimer: "AI interpretation of real standings data. No fabricated statistics.",
-      source: "Gemini 2.5 Pro (interpreting Jolpica + GNews data)",
+      source: "Jolpica and available news sources",
       timestamp: new Date().toISOString(),
     });
   } catch {
     return NextResponse.json({
-      data: fallbackAlerts,
+      data: [],
       live: false,
       dataType: "AI SUMMARY",
       timestamp: new Date().toISOString(),

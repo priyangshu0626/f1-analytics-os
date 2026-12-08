@@ -8,8 +8,8 @@ export async function GET() {
   try {
     const data = await getOrFetch("fans", async () => {
       const [ytChannels, news] = await Promise.all([
-        fetchF1ChannelStats(),
-        fetchF1News(10),
+        getOrFetch("youtube:channels", fetchF1ChannelStats),
+        getOrFetch("news", () => fetchF1News(10)),
       ]);
 
       const headlines = news.map((n) => n.title);
@@ -30,7 +30,7 @@ export async function GET() {
 
     return NextResponse.json({
       data,
-      live: true,
+      live: data.youtube.length > 0 || data.newsArticles > 0,
       dataType: "LIVE DATA",
       sources: ["YouTube Data API", "GNews", "NewsData.io", "HuggingFace NLP"],
       timestamp: new Date().toISOString(),
